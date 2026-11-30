@@ -12,7 +12,6 @@ import yaml
 HERE = Path(__file__).resolve().parent
 CONFIG = "configs/synthetic_v2/learned_replay_recurrence_pilot.yaml"
 ABA_CURVE = "results/synthetic_v2/learned_replay_recurrence_pilot/A2_recovery_curve.csv"
-ABD_CURVE = "results/synthetic_v2/novelty_support_pilot/D_adaptation_curve.csv"
 ACTIONS = ("No-op", "Left", "Right", "Down", "Up")
 COLORS = ("#1f77b4", "#cc5500", "#23803b", "#8856a7")
 METHODS = {"recent": "Recent Replay", "learned": "Learned Relevance",
@@ -106,7 +105,7 @@ def verified_aba(environment, cfg, repo, reproduction, output):
     return panels, checks
 
 
-def trajectory_panel(ax, run, step, scale, color, *, scripted=False):
+def trajectory_panel(ax, run, step, scale, color, *, scripted=False, metrics=True):
     from matplotlib.patches import Circle, FancyBboxPatch
 
     steps = run["steps"][:step]
@@ -130,14 +129,14 @@ def trajectory_panel(ax, run, step, scale, color, *, scripted=False):
     ax.set_title(label, color=color, fontsize=12, loc="left", pad=8)
     last = steps[-1] if steps else None
     action = ACTIONS[last["action"]] if last else "—"
-    reward = sum(row["reward"] for row in steps)
-    noop_fraction = sum(row["action"] == 0 for row in steps) / len(steps) if steps else 0
     stop = ("  ·  Safety stop" if last and last["terminated"] else
             "  ·  Episode limit" if last and last["truncated"] else "")
-    ax.text(0, -.12, f"Step {len(steps):03d}   ·   {action}{stop}\n"
-            f"Distance {np.hypot(x,y):.2f}   ·   Return {reward:.1f}"
-            + (f"\nNo-op {noop_fraction:.0%}" if not scripted else ""), color="#252525",
-            transform=ax.transAxes, va="top", fontsize=9, linespacing=1.4)
+    label = f"Step {len(steps):03d}   ·   {action}{stop}"
+    if metrics:
+        reward = sum(row["reward"] for row in steps)
+        label += f"\nDistance {np.hypot(x, y):.2f}   ·   Return {reward:.1f}"
+    ax.text(0, -.12, label, color="#252525", transform=ax.transAxes,
+            va="top", fontsize=9, linespacing=1.4)
 
 
 def draw_comparison(fig, panels, step, title, subtitle, footer, scripted=False):
@@ -162,36 +161,10 @@ def draw_comparison(fig, panels, step, title, subtitle, footer, scripted=False):
         boxes = [[(1-gap*len(panels))/2 + i*gap + .015, .27, gap-.03, .48]
                  for i in range(len(panels))]
     for box, run, color in zip(boxes, panels, COLORS):
-        trajectory_panel(fig.add_axes(box), run, step, scale, color, scripted=scripted)
+        trajectory_panel(fig.add_axes(box), run, step, scale, color, scripted=scripted, metrics=False)
 
 
-def draw_curve(fig, rows, title, subtitle, footer, highlight=None):
-    fig.clear()
-    fig.text(.08, .90, title, fontsize=22, color="#222222", weight="normal")
-    fig.text(.08, .84, subtitle, fontsize=11, color="#454545")
-    ax = fig.add_axes([.12, .23, .76, .52], facecolor="white")
-    names = {row["method"] for row in rows}
-    ordered = [name for name in METHODS if name in names]
-    ordered.extend(sorted(names - METHODS.keys()))
-    method_colors = dict(zip(METHODS, COLORS))
-    for name in ordered:
-        color = method_colors.get(name, "#d2d9e5")
-        points = sorted((int(r["phase_step"]), float(r["eval_return_mean"]))
-                        for r in rows if r["method"] == name)
-        if points:
-            ax.plot(*zip(*points), color=color, linewidth=2, label=METHODS.get(
-                name, name.replace("_", " ").title()))
-    if highlight is not None:
-        ax.axvline(highlight, color="#777777", alpha=.65, linestyle="--", linewidth=1)
-    ax.grid(alpha=.22)
-    ax.tick_params(colors="#333333")
-    ax.set_xlabel("Training steps after the switch", color="#222222")
-    ax.set_ylabel("Mean episode return", color="#222222")
-    ax.legend(facecolor="white", labelcolor="#222222", framealpha=.9, fontsize=9)
-    fig.text(.08, .065, footer, fontsize=10, color="#454545")
-
-
-def export_video(output, demo, aba, aba_rows, abd_rows, checks):
+def export_video(output, demo, aba):
     from imageio_ffmpeg import write_frames
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
@@ -219,20 +192,10 @@ def export_video(output, demo, aba, aba_rows, abd_rows, checks):
               "Same initial state and repeated Right command",
               "Scripted input. Cross marks target. Open circle marks start.", True), 19)
         if aba:
-            drift = max((abs(row["historical_delta"]) for row in checks), default=float("inf"))
-            footer = ("Development seed 1  /  A2 checkpoint at +500 training steps  /  "
-                      "matched first evaluation seed  /  one episode per method")
-            if drift > .001:
-                footer = ("Seed 1 rerun. "
-                          "Same evaluation seed for all three policies.")
-            scene(46, lambda i: draw_comparison(fig, aba, i*2, "A → B → A: policy playback",
-                  "Greedy DDQN at 500 steps after the switch", footer), 101)
-        scene(16 if aba else 35, lambda _: draw_curve(fig, aba_rows, "A → B → A: evaluation return",
-              "Original pilot, seed 1",
-              "Recovery steps: Oracle 300  ·  Learned 400  ·  Recent 1,500", 500))
-        scene(30, lambda _: draw_curve(fig, abd_rows, "A → B → D: evaluation return",
-              "Original pilot, new actuator rotation of 180°",
-              "Recovery steps: Recent 1,500  ·  Learned 8,000"))
+            scene(46, lambda i: draw_comparison(
+                fig, aba, i * 2, "A → B → A: policy playback",
+                "Greedy DDQN at 500 steps after the switch",
+                "Seed 1 rerun. Same evaluation seed for all three policies."), 101)
     finally:
         video.close()
 
@@ -309,8 +272,7 @@ def main():
         aba, checks = verified_aba(environment, cfg, args.repo, args.reproduction, args.out)
     (args.out / "video_rollouts.json").write_text(json.dumps(
         {"scripted_actuator_demonstration": demo, "aba_policy_demonstration": aba, "verification": checks}, indent=2))
-    export_video(args.out / "MSAI635_Robot_Demo.mp4", demo, aba,
-                 read_curve(args.repo / ABA_CURVE), read_curve(args.repo / ABD_CURVE), checks)
+    export_video(args.out / "MSAI635_Robot_Demo.mp4", demo, aba)
 
 
 if __name__ == "__main__":
