@@ -1,0 +1,275 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{15}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{} and \showURL{}.  The latter two
+%%% do not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showURL}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showURL #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+
+\bibitem[Duan et~al\mbox{.}(2026)]%
+        {duan2026deer}
+\bibfield{author}{\bibinfo{person}{Tianyang Duan}, \bibinfo{person}{Zongyuan
+  Zhang}, \bibinfo{person}{Songxiao Guo}, \bibinfo{person}{Yuanye Zhao},
+  \bibinfo{person}{Zheng Lin}, \bibinfo{person}{Zihan Fang},
+  \bibinfo{person}{Yi Liu}, \bibinfo{person}{Dianxin Luan},
+  \bibinfo{person}{Dong Huang}, \bibinfo{person}{Heming Cui}, {and}
+  \bibinfo{person}{Yong Cui}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{Sample Efficient Experience Replay in
+  Non-Stationary Environments}. In \bibinfo{booktitle}{\emph{2026 IEEE
+  International Conference on Acoustics, Speech and Signal Processing
+  (ICASSP)}}.
+\newblock
+\href{https://doi.org/10.1109/ICASSP55912.2026.11462501}{doi:\nolinkurl{10.1109/ICASSP55912.2026.11462501}}
+
+
+\bibitem[Fedus et~al\mbox{.}(2020)]%
+        {fedus2020fundamentals}
+\bibfield{author}{\bibinfo{person}{William Fedus}, \bibinfo{person}{Prajit
+  Ramachandran}, \bibinfo{person}{Rishabh Agarwal}, \bibinfo{person}{Yoshua
+  Bengio}, \bibinfo{person}{Hugo Larochelle}, \bibinfo{person}{Mark Rowland},
+  {and} \bibinfo{person}{Will Dabney}.} \bibinfo{year}{2020}\natexlab{}.
+\newblock \showarticletitle{Revisiting Fundamentals of Experience Replay}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 37th International Conference on
+  Machine Learning}} \emph{(\bibinfo{series}{Proceedings of Machine Learning
+  Research}, Vol.~\bibinfo{volume}{119})}. \bibinfo{pages}{3061--3071}.
+\newblock
+\urldef\tempurl%
+\url{https://proceedings.mlr.press/v119/fedus20a.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Isele and Cosgun(2018)]%
+        {isele2018selective}
+\bibfield{author}{\bibinfo{person}{David Isele} {and} \bibinfo{person}{Akansel
+  Cosgun}.} \bibinfo{year}{2018}\natexlab{}.
+\newblock \showarticletitle{Selective Experience Replay for Lifelong Learning}.
+  In \bibinfo{booktitle}{\emph{Proceedings of the Thirty-Second AAAI Conference
+  on Artificial Intelligence}}. \bibinfo{pages}{3302--3309}.
+\newblock
+\href{https://doi.org/10.1609/aaai.v32i1.11595}{doi:\nolinkurl{10.1609/aaai.v32i1.11595}}
+
+
+\bibitem[Korniak et~al\mbox{.}(2026)]%
+        {korniak2026nonuniform}
+\bibfield{author}{\bibinfo{person}{Michal Korniak}, \bibinfo{person}{Miko{\l}aj
+  Czarnecki}, \bibinfo{person}{Yarden As}, \bibinfo{person}{Piotr
+  Mi{\l}o{\'s}}, \bibinfo{person}{Pieter Abbeel}, {and} \bibinfo{person}{Michal
+  Nauman}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{When Does Non-Uniform Replay Matter in
+  Reinforcement Learning?}. In \bibinfo{booktitle}{\emph{Advances in Neural
+  Information Processing Systems}}.
+\newblock
+\shownote{Accepted conference paper; accessible preprint}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2605.10236}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Lahire et~al\mbox{.}(2022)]%
+        {lahire2022laber}
+\bibfield{author}{\bibinfo{person}{Thibault Lahire}, \bibinfo{person}{Matthieu
+  Geist}, {and} \bibinfo{person}{Emmanuel Rachelson}.}
+  \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{Large Batch Experience Replay}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 39th International Conference on
+  Machine Learning}} \emph{(\bibinfo{series}{Proceedings of Machine Learning
+  Research}, Vol.~\bibinfo{volume}{162})}. \bibinfo{pages}{11790--11813}.
+\newblock
+\urldef\tempurl%
+\url{https://proceedings.mlr.press/v162/lahire22a.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Li et~al\mbox{.}(2021)]%
+        {li2021revisiting}
+\bibfield{author}{\bibinfo{person}{Derek Li}, \bibinfo{person}{Andrew
+  Jacobsen}, {and} \bibinfo{person}{Adam White}.}
+  \bibinfo{year}{2021}\natexlab{}.
+\newblock \showarticletitle{Revisiting Experience Replay in Non-Stationary
+  Environments}. In \bibinfo{booktitle}{\emph{Adaptive and Learning Agents
+  Workshop (ALA): Work-in-Progress Paper}}.
+\newblock
+\urldef\tempurl%
+\url{https://ala2021.vub.ac.be/papers/ALA2021_paper_51.pdf}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Mattar and Daw(2018)]%
+        {mattar2018replay}
+\bibfield{author}{\bibinfo{person}{Marcelo~G. Mattar} {and}
+  \bibinfo{person}{Nathaniel~D. Daw}.} \bibinfo{year}{2018}\natexlab{}.
+\newblock \showarticletitle{Prioritized Memory Access Explains Planning and
+  Hippocampal Replay}.
+\newblock \bibinfo{journal}{\emph{Nature Neuroscience}}  \bibinfo{volume}{21}
+  (\bibinfo{year}{2018}), \bibinfo{pages}{1609--1617}.
+\newblock
+\href{https://doi.org/10.1038/s41593-018-0232-z}{doi:\nolinkurl{10.1038/s41593-018-0232-z}}
+
+
+\bibitem[Mnih et~al\mbox{.}(2015)]%
+        {mnih2015human}
+\bibfield{author}{\bibinfo{person}{Volodymyr Mnih}, \bibinfo{person}{Koray
+  Kavukcuoglu}, \bibinfo{person}{David Silver}, \bibinfo{person}{Andrei~A.
+  Rusu}, \bibinfo{person}{Joel Veness}, \bibinfo{person}{Marc~G. Bellemare},
+  \bibinfo{person}{Alex Graves}, \bibinfo{person}{Martin Riedmiller},
+  \bibinfo{person}{Andreas~K. Fidjeland}, \bibinfo{person}{Georg Ostrovski},
+  \bibinfo{person}{Stig Petersen}, \bibinfo{person}{Charles Beattie},
+  \bibinfo{person}{Amir Sadik}, \bibinfo{person}{Ioannis Antonoglou},
+  \bibinfo{person}{Helen King}, \bibinfo{person}{Dharshan Kumaran},
+  \bibinfo{person}{Daan Wierstra}, \bibinfo{person}{Shane Legg}, {and}
+  \bibinfo{person}{Demis Hassabis}.} \bibinfo{year}{2015}\natexlab{}.
+\newblock \showarticletitle{Human-level Control Through Deep Reinforcement
+  Learning}.
+\newblock \bibinfo{journal}{\emph{Nature}}  \bibinfo{volume}{518}
+  (\bibinfo{year}{2015}), \bibinfo{pages}{529--533}.
+\newblock
+\href{https://doi.org/10.1038/nature14236}{doi:\nolinkurl{10.1038/nature14236}}
+
+
+\bibitem[Novati and Koumoutsakos(2019)]%
+        {novati2019refer}
+\bibfield{author}{\bibinfo{person}{Guido Novati} {and} \bibinfo{person}{Petros
+  Koumoutsakos}.} \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{Remember and Forget for Experience Replay}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 36th International Conference on
+  Machine Learning}} \emph{(\bibinfo{series}{Proceedings of Machine Learning
+  Research}, Vol.~\bibinfo{volume}{97})}. \bibinfo{pages}{4851--4860}.
+\newblock
+\urldef\tempurl%
+\url{https://proceedings.mlr.press/v97/novati19a.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Rakelly et~al\mbox{.}(2019)]%
+        {rakelly2019pearl}
+\bibfield{author}{\bibinfo{person}{Kate Rakelly}, \bibinfo{person}{Aurick
+  Zhou}, \bibinfo{person}{Chelsea Finn}, \bibinfo{person}{Sergey Levine}, {and}
+  \bibinfo{person}{Deirdre Quillen}.} \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{Efficient Off-Policy Meta-Reinforcement Learning
+  via Probabilistic Context Variables}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 36th International Conference on
+  Machine Learning}} \emph{(\bibinfo{series}{Proceedings of Machine Learning
+  Research}, Vol.~\bibinfo{volume}{97})}. \bibinfo{pages}{5331--5340}.
+\newblock
+\urldef\tempurl%
+\url{https://proceedings.mlr.press/v97/rakelly19a.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Riemer et~al\mbox{.}(2019)]%
+        {riemer2019mer}
+\bibfield{author}{\bibinfo{person}{Matthew Riemer}, \bibinfo{person}{Ignacio
+  Cases}, \bibinfo{person}{Robert Ajemian}, \bibinfo{person}{Miao Liu},
+  \bibinfo{person}{Irina Rish}, \bibinfo{person}{Yuhai Tu}, {and}
+  \bibinfo{person}{Gerald Tesauro}.} \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{Learning to Learn Without Forgetting by Maximizing
+  Transfer and Minimizing Interference}. In
+  \bibinfo{booktitle}{\emph{International Conference on Learning
+  Representations}}.
+\newblock
+\urldef\tempurl%
+\url{https://mlanthology.org/iclr/2019/riemer2019iclr-learning/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Rolnick et~al\mbox{.}(2019)]%
+        {rolnick2019clear}
+\bibfield{author}{\bibinfo{person}{David Rolnick}, \bibinfo{person}{Arun
+  Ahuja}, \bibinfo{person}{Jonathan Schwarz}, \bibinfo{person}{Timothy
+  Lillicrap}, {and} \bibinfo{person}{Gregory Wayne}.}
+  \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{Experience Replay for Continual Learning}. In
+  \bibinfo{booktitle}{\emph{Advances in Neural Information Processing
+  Systems}}, Vol.~\bibinfo{volume}{32}.
+\newblock
+\urldef\tempurl%
+\url{https://proceedings.neurips.cc/paper/2019/hash/fa7cdfad1a5aaf8370ebeda47a1ff1c3-Abstract.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Schaul et~al\mbox{.}(2016)]%
+        {schaul2016per}
+\bibfield{author}{\bibinfo{person}{Tom Schaul}, \bibinfo{person}{John Quan},
+  \bibinfo{person}{Ioannis Antonoglou}, {and} \bibinfo{person}{David Silver}.}
+  \bibinfo{year}{2016}\natexlab{}.
+\newblock \showarticletitle{Prioritized Experience Replay}. In
+  \bibinfo{booktitle}{\emph{International Conference on Learning
+  Representations}}.
+\newblock
+\urldef\tempurl%
+\url{https://mlanthology.org/iclr/2016/schaul2016iclr-prioritized/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[{van Hasselt} et~al\mbox{.}(2016)]%
+        {vanhasselt2016double}
+\bibfield{author}{\bibinfo{person}{Hado {van Hasselt}}, \bibinfo{person}{Arthur
+  Guez}, {and} \bibinfo{person}{David Silver}.}
+  \bibinfo{year}{2016}\natexlab{}.
+\newblock \showarticletitle{Deep Reinforcement Learning with Double
+  Q-Learning}. In \bibinfo{booktitle}{\emph{Proceedings of the Thirtieth AAAI
+  Conference on Artificial Intelligence}}. \bibinfo{pages}{2094--2100}.
+\newblock
+\href{https://doi.org/10.1609/aaai.v30i1.10295}{doi:\nolinkurl{10.1609/aaai.v30i1.10295}}
+
+
+\bibitem[Zintgraf et~al\mbox{.}(2021)]%
+        {zintgraf2021varibad}
+\bibfield{author}{\bibinfo{person}{Luisa Zintgraf}, \bibinfo{person}{Sebastian
+  Schulze}, \bibinfo{person}{Cong Lu}, \bibinfo{person}{Leo Feng},
+  \bibinfo{person}{Maximilian Igl}, \bibinfo{person}{Kyriacos Shiarlis},
+  \bibinfo{person}{Yarin Gal}, \bibinfo{person}{Katja Hofmann}, {and}
+  \bibinfo{person}{Shimon Whiteson}.} \bibinfo{year}{2021}\natexlab{}.
+\newblock \showarticletitle{VariBAD: Variational Bayes-Adaptive Deep RL via
+  Meta-Learning}.
+\newblock \bibinfo{journal}{\emph{Journal of Machine Learning Research}}
+  \bibinfo{volume}{22}, \bibinfo{number}{289} (\bibinfo{year}{2021}),
+  \bibinfo{pages}{1--39}.
+\newblock
+\urldef\tempurl%
+\url{https://www.jmlr.org/papers/v22/21-0657.html}
+\showURL{%
+\tempurl}
+
+
+\end{thebibliography}

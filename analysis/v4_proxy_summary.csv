@@ -1,0 +1,7 @@
+schedule,proxy,checkpoints,pairs,top1,pairwise,negative,all_candidates_negative,negative_despite_positive_alternative,different_top_choice,negative_candidates
+ABA,mse,12,36,6,21,8,3,5,10,22
+ABA,gradient,12,36,3,16,7,3,4,10,22
+ABD,mse,12,36,2,14,8,4,4,9,23
+ABD,gradient,12,36,5,19,9,4,5,9,23
+Overall,mse,24,72,8,35,16,7,9,19,45
+Overall,gradient,24,72,8,35,16,7,9,19,45
