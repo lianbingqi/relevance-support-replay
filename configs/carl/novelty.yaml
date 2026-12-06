@@ -1,6 +1,0 @@
-environment:
-  family: carl_cartpole
-  schedule: novelty
-  hide_context: true
-contexts:
-  sequence: [A, B, D]
