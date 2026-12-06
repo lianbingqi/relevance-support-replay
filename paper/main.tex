@@ -1,0 +1,329 @@
+\documentclass[sigconf,nonacm]{acmart}
+\setcopyright{none}
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{url}
+\begin{document}
+\title{When Similar Experience Is Not Useful: Dynamics Compatibility and Learning Utility in Nonstationary Reinforcement Learning}
+\author{Bingqi Lian}
+\affiliation{\institution{University of Maryland, College Park}\city{College Park}\state{Maryland}\country{USA}}
+\email{blian12@umd.edu}
+\author{Linfeng Cheng}
+\affiliation{\institution{University of Maryland, College Park}\city{College Park}\state{Maryland}\country{USA}}
+\author{Yiwei Jin}
+\affiliation{\institution{University of Maryland, College Park}\city{College Park}\state{Maryland}\country{USA}}
+\renewcommand{\shortauthors}{Lian, Cheng, and Jin}
+
+\begin{abstract}
+The value of replaying historical experience changes with the dynamics and the learner. We study this relationship in a stabilization task with hidden actuator rotations, distinguishing historical relevance, predictive compatibility, and local learning utility. Learned Relevance replay uses a self-supervised history encoder to retrieve experience without context labels. Across three development seeds, it reduces mean recurrence recovery from 1,000 to 400 transitions and raises normalized early adaptation area under the curve (AUC) by 0.542 relative to Recent replay. In separate paired experiments, Uniform and prioritized replay accelerate recurrence adaptation but reach no sustained recovery under novel dynamics within 10,000 transitions. Predictive compatibility discriminates recurring from novel dynamics in development probes (area under the receiver operating characteristic curve, AUROC, of 0.995), whereas its online gate misses the predeclared held-out criteria. To measure update-level utility, we compare historical mixtures with current-only updates at 24 matched learner checkpoints, using 16 updates per arm. The lowest-error candidate attains the highest observed mean utility at eight checkpoints and negative utility at 16. An exploratory gradient-alignment diagnostic yields the same counts while choosing different candidates at 19 checkpoints. For each proxy, seven negative selections arise when all tested mixtures have negative utility and nine when a positive alternative exists. The distinction suggests treating historical reuse and candidate selection as separate decisions informed by their return effects.
+\end{abstract}
+
+\keywords{Nonstationary reinforcement learning, experience replay, continual learning, dynamics representation, negative transfer, learning utility}
+\maketitle
+
+\section{Introduction}
+Experience replay allows off-policy reinforcement learning to update a learner from previously collected transitions \cite{mnih2015human,schaul2016per,fedus2020fundamentals}. A change in dynamics alters the relationship between those transitions and the current task. Historical data can accelerate recovery when familiar dynamics recur, yet the same data may interfere with adaptation to a new context. We distinguish three quantities: \emph{historical relevance}, the similarity of past experience to recent interaction history, \emph{predictive compatibility}, the fit of historical dynamics representations to observed transitions, and \emph{learning utility}, the realized policy-return contrast against a specified training alternative. Historical experience may explain the current dynamics accurately, yet the effects of the resulting Bellman updates depend on the learner, optimizer, and training distribution.
+
+Research on replay prioritization, retention, interference, and policy mismatch \cite{isele2018selective,rolnick2019clear,li2021revisiting,duan2026deer,novati2019refer,riemer2019mer} motivates examining whether a dynamics-based proxy orders the return effects of historical sampling. We study this relationship in a hidden-actuator stabilization task that contrasts recurrence ($A\to B\to A$) with unseen dynamics ($A\to B\to D$) while holding the reward, action space, and objective fixed. Online adaptation comparisons establish how replay performs under these changes. To separate local update effects from subsequent behavior and data collection, we complement those comparisons with interventions at matched learner checkpoints.
+
+\textbf{Q1. Historical representation and retrieval.} Can recent transition histories encode hidden dynamics sufficiently to retrieve relevant experience and accelerate recurrence adaptation?
+
+\textbf{Q2. Replay effectiveness under changing dynamics.} How do conventional and learned replay strategies behave under recurrence and novelty, and can predictive compatibility reliably guide historical reuse?
+
+\textbf{Q3. Predictive compatibility and learning utility.} At an identical learner checkpoint and fixed update budget, does greater compatibility correspond to a larger return contrast against current-only updating?
+
+The study contributes empirical evidence at the levels of adaptation, replay decisions, and individual update regimes. Learned Relevance reduces mean recurrence recovery by 60\% and increases early adaptation AUC by 0.542 against matched Recent replay. Uniform and prioritized experience replay (PER) comparisons establish a contrast between recurrence and novelty. At the decision level, the offline compatibility score achieves a development AUROC of 0.995, yet the online gate misses its held-out criteria. The matched-checkpoint experiment then connects candidate-level diagnostics to measured return effects under a shared update budget. Both predictive compatibility and the exploratory sampled gradient-alignment diagnostic show substantial disagreement with observed utility rankings. The resulting sign patterns distinguish checkpoints at which every tested mixture has negative utility from those at which a positive candidate is missed.
+
+\section{Related Work}
+Replay supports data reuse in deep Q-learning \cite{mnih2015human,vanhasselt2016double}. Its effectiveness depends in part on how updates are allocated across stored experience. Prioritized Experience Replay (PER) uses temporal-difference (TD) errors to guide sampling \cite{schaul2016per}, while work on memory capacity, update ratios, and gradient-estimation variance situates sampling within the broader optimization process \cite{fedus2020fundamentals,lahire2022laber}. Studies of non-uniform replay further relate sampling benefits to replay volume, recency, and entropy \cite{korniak2026nonuniform}. These results point to the learning regime as a determinant of replay effectiveness, a concern that becomes especially relevant when the underlying dynamics change.
+
+Nonstationarity creates a tension between retention and adaptation. Selective replay and CLEAR preserve previously acquired knowledge \cite{isele2018selective,rolnick2019clear}, whereas experience collected before a change can hinder subsequent adaptation \cite{li2021revisiting}. In this setting, DEER distinguishes environment-induced from policy-induced value changes when adapting priorities \cite{duan2026deer}. The distinction matters because historical experience reflects both the behavior policy that collected it and the dynamics under which it was collected. ReF-ER addresses the former through behavior-policy compatibility \cite{novati2019refer}. PEARL and VariBAD instead use interaction histories to infer latent task information for policy adaptation \cite{rakelly2019pearl,zintgraf2021varibad}. In our setting, inferred dynamics guide replay retrieval while the primary value learner receives the state alone.
+
+Recognizing compatible dynamics addresses one aspect of historical replay. The remaining question is how the resulting updates affect learning. Mattar and Daw connect the value of a planning backup to future reward through gain and need \cite{mattar2018replay}. From an optimization perspective, Meta-Experience Replay (MER) uses gradient alignment and meta-learning to address transfer and interference \cite{riemer2019mer}. These accounts motivate a learner-dependent view of replay utility. We examine its relationship with dynamics-based predictive fit and, as an exploratory optimization diagnostic, sampled gradient alignment. The comparison measures greedy-policy return contrasts after equal finite Double DQN (DDQN) updates at matched checkpoints. Uniform, Recent, and PER provide the implemented conventional replay baselines, while the other replay methods establish the literature context for the diagnostic study.
+
+\section{Problem and Benchmark}\label{sec:benchmark}
+\subsection{Hidden actuator dynamics}
+A point mass must remain near the origin, with observation $s_t=(x_t,y_t,v_{x,t},v_{y,t})$ and five actions (No-op and four cardinal directions). The hidden context $c$ rotates nominal command $u(a_t)$:
+\begin{equation}\begin{split}
+ v_{t+1}&=\rho v_t+\beta R(\theta_c)u(a_t)+\epsilon_t,\\
+ p_{t+1}&=p_t+v_{t+1},\quad \epsilon_t\sim\mathcal N(0,\sigma^2 I),
+\end{split}\label{eq:dynamics}\end{equation}
+where $\rho=0.85$, $\beta=0.12$, $\sigma=0.01$, and $R$ is a rotation matrix. The shared reward is
+\begin{equation}
+ r_t=-\big(\|p_{t+1}\|_2^2+0.1\|v_{t+1}\|_2^2+0.01\|u(a_t)\|_2^2\big).
+\end{equation}
+Initial position and velocity coordinates are uniform on $[-1,1]$ and $[-0.1,0.1]$. Episodes truncate at 200 steps or terminate for safety at $\|p_t\|_2>25$ or $\|v_t\|_2>10$. Contexts A, B, and D differ exclusively in actuator rotation, using $0^\circ$, $90^\circ$, and $180^\circ$, respectively. Since context is unobserved, identical state-action pairs can follow different transition laws. Active commands reveal rotation information through $v_{t+1}-\rho v_t$, whereas No-op removes the direct control signal. The encoder described below infers dynamics from actions and state differences, using neither the explicit residual nor context labels as selection features.
+
+The two schedules share A and B before the final switch. ABA returns to A (A1 and A2 denote its two visits), while ABD enters the previously unseen context D. Both shifts from B have magnitude $90^\circ$ (Fig.~\ref{fig:scenario}), with rotations fixed before experiments. Recurrence and novelty here refer to the availability of a previously experienced destination context.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/scenario.pdf}
+  \Description{Three circles illustrate the physical response to the same right command: right in A, up in B, and left in D. The ABA schedule returns to A, whereas ABD enters D.}
+  \caption{Physical actuator responses to the same nominal right command. ABA returns to A, whereas ABD enters D. The actuator rotation is hidden from the learner.}
+  \label{fig:scenario}
+\end{figure}
+\subsection{Validation and evaluation}
+Across five stationary training seeds per context, all three contexts meet the predeclared criteria: mean late-training return exceeds mean early-training return, greedy evaluation outperforms the random policy (Table~\ref{tab:stationary}), and no greedy evaluation ends in a safety termination. Cross-evaluation exhibits diagonal dominance. For a policy trained in context $a$ and evaluated in $c$, normalized retention is $(J_{a,c}-J_{\mathrm{rand},c})/(J_{c,c}-J_{\mathrm{rand},c})$, where $J_{a,c}$ denotes mean return, $J_{c,c}$ is the same-context trained return, and $J_{\mathrm{rand},c}$ is the random-policy reference. Maximum off-context retention is 0.314 against the predeclared 0.80 limit. Greedy action disagreement on 4,096 fixed probes reaches 90.8\%, 98.9\%, and 93.5\% for A/B, A/D, and B/D (minimum 25\%). The benchmark thus combines learnable individual contexts with dynamics changes that alter the learned control behavior.
+
+\begin{table}[t]
+\centering
+\caption{Stationary learnability checks. Mean greedy return across five training seeds, compared with random-policy evaluation. More positive is better.}
+\label{tab:stationary}
+\begin{tabular}{lrrr}
+\toprule
+Context & Rotation & Trained return & Random return \\
+\midrule
+A & $0^\circ$ & $-25.3$ & $-10{,}541$ \\
+B & $90^\circ$ & $-28.1$ & $-10{,}169$ \\
+D & $180^\circ$ & $-49.9$ & $-9{,}983$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+Having established that the contexts are individually learnable but behaviorally distinct, we measure adaptation after a dynamics change. Let $J_c(t)$ be mean greedy episodic return after $t$ post-switch transitions. Normalized early adaptation area under the curve (AUC) is
+\begin{equation}\begin{split}
+ z_c(t)&=\frac{J_c(t)-J_c^{\mathrm{random}}}{J_c^{\mathrm{ref}}-J_c^{\mathrm{random}}},\\
+ \mathrm{AUC}_{2k}&=\frac{1}{2000}\int_0^{2000}z_c(t)\,dt.
+\end{split}\label{eq:auc}\end{equation}
+References are shared within a fork. For ABA, the reference averages A1 returns at 16k, 18k, and 20k transitions. ABD uses a separately trained D control. Scores may lie outside $[0,1]$, and AUC uses trapezoidal integration including step zero. Sustained recovery occurs at the first of two successive checkpoints with $z_c\ge0.9$ and is otherwise unobserved. Damping can reward passive behavior, and safety termination can shorten episodes with non-positive rewards. We therefore interpret return alongside No-op frequency, return relative to a No-op policy, and termination diagnostics.
+
+\section{Architecture and Methods}
+Figure~\ref{fig:architecture} separates online adaptation from local utility interventions.
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=0.86\textwidth]{figures/research_architecture.pdf}
+ \Description{A diagram separates the online learner, frozen history encoder and replay selection from the matched offline arms. Offline arms share a checkpoint and compare current-only updates with three historical mixtures, whose observed return contrasts are compared with prediction and gradient diagnostics.}
+ \caption{Experimental architecture. Online comparisons vary replay at a common switch checkpoint, permitting subsequent interaction trajectories to diverge. Local interventions use checkpoints from a separate Recent trajectory, hold the learner and update budget fixed, and compare three historical mixtures with a shared current-only control. Dashed connections indicate diagnostic comparisons, not inputs to the learner.}
+ \label{fig:architecture}
+\end{figure*}
+\subsection{Common value learner and online comparisons}
+State-only Double DQN (DDQN) uses the target
+\begin{equation}
+ y_i=r_i+\gamma(1-d_i)Q_{\bar\theta}\big(s'_i,\arg\max_a Q_\theta(s'_i,a)\big),
+ \label{eq:ddqn_target}
+\end{equation}
+For a stored transition $(s_i,a_i,r_i,s_i',d_i)$, $d_i$ indicates true termination, with bootstrapping retained at time-limit truncation. The learner uses two 128-unit ReLU layers, smooth L1 TD loss, Adam ($3\times10^{-4}$), discount 0.99, batch size 64, gradient-norm clipping at 10, and target synchronization every 1,000 optimizer updates \cite{vanhasselt2016double}. After a 1,000-transition warm-up, updates occur every four transitions. Exploration decays from 1.0 to 0.05 over 20k transitions. Each online comparison copies the online and target networks, optimizer, update counter, action RNG, and replay memory from a common Recent-trained A1/B trajectory (20k transitions each). The resulting branches run for 10k post-switch transitions, allowing their interaction trajectories to diverge. Recent Replay samples the last 5,000 transitions. Uniform samples the full buffer (capacity 100,000). Learned/Oracle and Uniform/PER are evaluated in separate matched comparisons. The supplementary architectural diagnostic uses its own matched comparisons.
+
+Proportional PER \cite{schaul2016per} samples with replacement according to $P(i)\propto(|\delta_i|+10^{-6})^{0.6}$, with DDQN TD residual $\delta_i$. The loss is weighted by $(NP(i))^{-\beta_{\mathrm{IS}}}$, normalized by the minibatch maximum, with $\beta_{\mathrm{IS}}$ increasing from 0.4 to 1.0. Initial priorities use frozen checkpoint TD errors. New transitions receive the maximum priority seen, and sampled priorities are refreshed. The intervention begins at the shared switch checkpoint and varies sampling and importance weighting jointly.
+
+\subsection{History-derived dynamics relevance}
+To infer hidden dynamics without supplying context labels to the learner, an eight-transition history contains one-hot actions and state differences,
+\begin{equation}
+ h_t=[\mathrm{onehot}(a_i),s_{i+1}-s_i]_{i=t-8}^{t-1}.
+\end{equation}
+A gated recurrent unit (GRU) with 32 hidden units maps the standardized history to a 16-dimensional latent $z_t=f_\phi(h_t)$ through a linear projection and tanh activation. A prediction head with two 64-unit ReLU layers receives this latent and the standardized current state--action feature $x_t$. Denoting the standardized state-difference target by $b_t$, the encoder and predictor are trained jointly by minimizing
+\begin{equation}
+ \mathcal L_{\mathrm{dyn}}=\mathbb E\left[\tfrac14\|g_\psi(z_t,x_t)-b_t\|_2^2\right].
+ \label{eq:dynloss}
+\end{equation}
+The no-history baseline is a multilayer perceptron with the same two 64-unit ReLU hidden layers and output dimension, but receives the current state--action feature alone. Both predictors use the same episode splits, targets, training-split standardization, MSE objective, Adam settings, and validation-based early stopping. Offline test mean squared error (MSE) is computed in the original state-difference space after inverse standardization, whereas Eq.~\eqref{eq:compatibility} uses standardized targets. The two measures therefore have different scales. The behavior-diverse encoder uses random trajectories and rollouts of independently trained A and B policies in both A and B dynamics. Training is self-supervised, with D and the online evaluation trajectory excluded. Both the encoder and prediction head are frozen before replay evaluation, and the primary Q-network receives the state alone.
+
+For online retrieval, a frozen historical bank contains at most 8,000 pre-switch A/B history windows and their replay indices. A valid episode-local query is compared with each eligible stored latent using
+\begin{equation}
+ \operatorname{sim}(z_t,z_j)=\frac{z_t^\top z_j}{\|z_t\|_2\|z_j\|_2},
+\end{equation}
+with a small denominator safeguard in the implementation. The sampler excludes windows overlapping the rolling Recent region, selects the 50 most similar eligible windows, and takes the union of their transition indices. Learned Relevance samples unique transitions from this pool with a prescribed target of 80\% historical and 20\% recent data. It fills a historical shortfall with Recent samples and falls back to Recent when no valid query or eligible historical pool exists. Diagnostic precision@10 is the proportion of the ten nearest windows with the same true context, averaged over queries. Offline centroid accuracy is the fraction of test queries whose cosine-nearest A/B centroid (formed from labeled training-bank embeddings) has the correct context. Oracle Replay uses true context identity to identify matching old data, providing a privileged reference for the potential benefit of context-matched experience. Context labels otherwise serve diagnostic evaluation.
+
+\subsection{Predictive compatibility and replay gating}
+Cosine similarity orders historical windows by proximity in latent space. To assess their absolute predictive fit to current dynamics, let $H$ be a set of historical windows with stored latents $z_j$. For an observed transition $i$, define
+\begin{equation}
+ \begin{split}
+ \hat b_i(H)&=\frac{1}{|H|}\sum_{j\in H}g_\psi(z_j,x_i),\\
+ C_i(H)&=\tfrac14\|b_i-\hat b_i(H)\|_2^2.
+ \end{split}
+ \label{eq:compatibility}
+\end{equation}
+Equation~\eqref{eq:compatibility} computes error after averaging the predictions, an important distinction for a nonlinear prediction head. An evidence-set score averages $C_i(H)$ over observed transitions. The single-step gate uses one observed transition, the temporal diagnostic aggregates eight such scores, and the matched-checkpoint experiment evaluates a fixed candidate on 16 previously observed transitions. Lower scores indicate better predictive fit. Equation~\eqref{eq:utility} defines the corresponding return-based learning utility.
+
+
+A global density diagnostic splits the historical embedding bank into reference (75\%) and calibration sets without labels. It standardizes coordinates using reference statistics, computes the mean Euclidean distance to the 20 nearest reference embeddings, and accepts queries below or equal to the 95th percentile of calibration distances. The development screen requires A support of at least 0.70, D support of at most 0.30, and AUROC of at least 0.80.
+
+Support-aware Replay uses predictive fit to decide whether to draw historical data. At an update event, the history preceding transition $i$ retrieves historical latents, and the now-observed transition supplies the target for Eq.~\eqref{eq:compatibility}. A score no larger than the 95th-percentile threshold calibrated on held-out A/B data permits retrieval using the updated history, including the just-observed transition. Otherwise, the query is cleared and sampling reverts to Recent. Insufficient within-episode history also triggers Recent sampling. Thus the decision uses the earlier retrieved set and the completed transition, while the updated history determines the eventual replay pool. The Self-prediction Gate, an out-of-distribution (OOD) control, uses the query's own latent instead of historical predictions, with its own A/B-calibrated threshold. Both thresholds are calibrated without D data or context labels. The temporal variant averages the last eight valid one-step scores, resets its score history at episode boundaries, and requires eight scores before accepting reuse. All gates use evaluation criteria fixed before the relevant outcomes. For the temporal variant, we define
+\begin{equation}
+ \mathrm{Regret}(M)=\max(A_{\mathrm{Recent}},A_{\mathrm{Learned}})-A_M,
+ \label{eq:regret}
+\end{equation}
+where $A_M$ is early normalized AUC for method $M$ within the same fork. Negative regret indicates that the method exceeds both parent methods in AUC. The temporal variant must attain regret at most 0.10 in all six seed--schedule cells and reduce both mean and worst-case regret relative to the single-step gate.
+
+\subsection{Matched-checkpoint utility intervention}
+Online replay comparisons couple parameter updates with the subsequent interaction process. To examine the local effects of historical sampling over a fixed optimization horizon, we branch from Recent-trained adaptation checkpoints and hold the starting learner and update budget fixed. The design uses three development seeds, both schedules, and checkpoints at 200, 500, 1,000, and 2,000 post-switch transitions, giving 24 seed--schedule--checkpoint cells from six live trajectories. Candidates consist of the top-50, uniformly sampled-50, and least-similar-50 windows from the frozen pre-switch bank, with similarity ranked by the latest valid label-free query. For a candidate window set $H$, its transition pool $\mathcal T(H)$ contains the unique A1/B transition indices. The intervention restricts historical pools to pre-switch transitions.
+
+At each checkpoint, 32 randomly selected current-phase transitions are reserved for TD-loss evaluation and excluded from subsequent intervention updates. The partition is made at the checkpoint, so these transitions may have appeared in preceding online training. The remaining current-phase transitions form pool $R$. Each control minibatch draws 64 examples from $R$ without replacement. In a mixed minibatch, 13 current examples are shared with the corresponding control batch and the other 51 are replaced by historical examples from the candidate pool. All three historical contrasts within a replicate share the current-only batches. Each arm starts from a fresh copy of the identical learner, performs 16 offline DDQN updates, and preserves the target synchronization rule and initial Adam state. The procedure is repeated for three minibatch realizations. The live trajectory continues independently of the intervention branches, which use fixed training data throughout.
+
+Let $M_H$ denote the mixed sampling regime drawing 51 examples from $\mathcal T(H)$ and 13 from $R$ with the pairing described above, and let $M_R$ denote current-only sampling. The parameters $\theta_{t,r}^{16}(M)$ result from 16 optimizer updates at checkpoint $t$ under regime $M$ in replicate $r$. We evaluate greedy policy $\pi$ in context $c$ using its mean undiscounted raw return $J_c(\pi)$ over five matched episodes. The local utility of historical candidate $H$ is
+\begin{equation}
+ \begin{split}
+ U_{t,r}(H)={}&J_{c_t}\big(\pi_{\theta_{t,r}^{16}(M_H)}\big)\\
+ &-J_{c_t}\big(\pi_{\theta_{t,r}^{16}(M_R)}\big).
+ \end{split}
+ \label{eq:utility}
+\end{equation}
+Pool $R$ consists exclusively of post-switch training data. By contrast, the online rolling 5,000-transition Recent buffer can include B data early after the switch. Positive utility indicates a return advantage from historical substitution over current-only updating at the same checkpoint and budget. The reference is the updated control policy, rather than the original checkpoint policy.
+
+For each candidate, predictive compatibility averages Eq.~\eqref{eq:compatibility} over the last 16 valid observed transitions before intervention. Each evidence transition has its own preceding episode-local history. Because the retrieval query and evidence may overlap in time, this is a measure of observed fit. The candidate set remains fixed across evidence and replicates. Return contrasts can differ substantially in magnitude across checkpoints. We therefore compare predictive MSE with mean utility $\bar U_t(H)=\frac13\sum_{r=1}^3 U_{t,r}(H)$ within each checkpoint, where the starting learner and current-only reference are shared. Rank 1 corresponds to the lowest MSE or highest mean return contrast, and a pair agrees when the lower-MSE candidate also has higher mean utility. Each checkpoint contributes three pairs. The design yields 72 candidate means from 216 paired utility contrasts nested within six trajectories.
+
+Two auxiliary diagnostics distinguish optimization quantities from behavioral outcomes. At the frozen checkpoint, let $g_H$ and $g_R$ be the gradients of smooth L1 TD loss on sampled historical and current batches of 64 transitions each. Gradient alignment is
+\begin{equation}
+ G_t(H,R)=\frac{g_H^\top g_R}{\max(\|g_H\|_2\|g_R\|_2,10^{-12})}.
+ \label{eq:grad}
+\end{equation}
+Each candidate uses a separately sampled pair of batches, introducing variation in both gradient estimates. The post-hoc comparison ranks candidates by decreasing $G_t$ against the same observed utility means. TD loss on the 32 reserved current transitions is recorded before and after each intervention as an auxiliary optimization measure. These records are available in the repository's fork outcomes, while the reported utility-ranking analysis uses policy return.
+
+\subsection{Supplementary architectural diagnostic}
+We also compare state-only DDQN with a 21-dimensional input consisting of four state coordinates, the frozen 16-dimensional latent, and a history-validity indicator. Replay retains episode-local state and next-state latents. To assess the contribution of nonzero latent input within this architecture, a fixed-dimension ablation zeros the latent during action selection and updates while retaining the indicator.
+
+\section{Experimental Protocol}
+\subsection{Data generation and curation}
+Simulator interactions provide distinct data products for benchmark validation, representation fitting, historical retrieval, and evaluation. Context labels are available for diagnostics but not learned selection.
+
+\textbf{Stationary control data.} Five independent training seeds in each of A, B, and D use 300 training episodes per policy, giving 15 policy runs and a total budget of 4,500 training episodes. The stationary sanity evaluation uses 30 greedy episodes per policy and 100 random-policy episodes per context. Cross-context evaluations and 4,096 fixed probe states assess transfer and action disagreement. This data product supports benchmark validation. Adaptation normalization uses the experiment-specific reference returns in Section~\ref{sec:benchmark}.
+
+\textbf{Encoder development data.} Random-policy trajectories in each of A and B are divided into 60 training, 15 validation, and 15 test episodes. Two independently trained DDQN behaviors (A-policy and B-policy, 20,000 training transitions each) are rolled out in both dynamics. Each of these four behavior--context combinations uses 30 training, 10 validation, and 10 test episodes. The behavior-diverse collection therefore specifies 240 training, 70 validation, and 70 test episodes, with at most 80 transitions per collection episode. Eight-transition histories and their next-transition prediction targets are extracted at stride two within episode boundaries. Splitting by episode keeps overlapping windows in the same split. The realized encoder development dataset contains 8,375 training windows (4,320 random, 2,133 A-policy, and 1,922 B-policy) and 2,466 test windows. Early stopping uses validation data. As described in the encoder design, fitting uses training-split statistics and A/B trajectories.
+
+\textbf{Historical retrieval and adaptation data.} The online learner collects 40,000 pre-switch transitions per common A1/B trajectory. The label-free bank draws episode-local windows at stride four and caps them at 8,000 using seeded uniform subsampling. In the three-seed Learned Relevance experiment, each bank contains 8,000 windows.  For the frozen retrieval diagnostic, a separate 42,000-transition trajectory (20k/20k/2k) yields 484 A2 query windows and a balanced 8,000-window A/B bank. The bank, queries, and episode boundaries are held identical across the two encoder comparisons. Unlike the diagnostic's label-balanced bank, the online bank construction does not use context labels. The frozen trajectory is hash-verified.
+
+\textbf{Adaptation records.} The Uniform and PER experiment uses three common trajectories (40k transitions each) and 18 branches (10k post-switch transitions each). Together they generate 300,000 training interactions, excluding reference and evaluation rollouts. For the utility experiment, three additional common A1/B trajectories generate six post-switch trajectories of 2,000 transitions and 24 checkpoints. Each checkpoint has one current-only and three historical-candidate update arms, each with three minibatch replicates, giving 288 offline update forks and 216 paired utility contrasts. The 16 updates per fork produce 4,608 optimizer updates using fixed data. Machine-readable records retain evaluation, sampling, gating, and fork diagnostics.
+
+\subsection{Evaluation design and evidence status}
+The principal online comparisons use a 20k/20k/10k schedule and five greedy evaluation episodes per checkpoint, with matched reset seeds within a comparison. The evaluation grid is step zero, 100-step intervals through 1k, 1,250/1,500/1,750/2k and 3k/4k/6k/8k/10k. Recovery is censored at 10k.
+
+The Oracle and Learned Relevance recurrence experiments use seed 1 for development and seeds 2--3 for replication of the fixed protocol. The frozen retrieval screen requires precision@10 of at least 0.90 both in the first 512 steps and across the first 2k steps.  For support-gate development, seed 1 provides the candidate comparison (2,460 A/B calibration queries, 480 A and 446 D development queries). The selected predictive score is tested on seeds 2--3. Within each held-out seed, the predeclared rule requires Support-aware Replay to exceed Recent in ABA and be within 0.10 AUC of Learned Relevance or better, and to exceed Learned Relevance in ABD and be within 0.10 AUC of Recent or better. Gate acceptance among evaluable queries must also reach at least 0.70 in ABA and at most 0.30 in ABD. The ABD outcomes on those two seeds are withheld from support development, while ABA controls had been observed in the earlier recurrence study. D development probes can inform candidate selection, but neither online gate threshold is calibrated on D.
+
+Seeds 1--3 provide development evidence for temporal support, history conditioning, matched-checkpoint utility, and Uniform/PER comparisons. Seeds 4--6 are reserved for an additional post-switch confirmation protocol. The stationary sanity and manipulation checks use seeds 1--5 for benchmark validation. The analysis reports descriptive summaries and seed-level contrasts, retaining the dependence structure of windows, checkpoints, and minibatch replicates.
+
+\textbf{Reproducibility controls.} Recorded CPU/single-thread runs verify matched parameters, RNG and zero-shot returns in six conventional forks, exact reproduction of 12 Recent/Uniform control rows, and nine utility-reference checks within $10^{-6}$. Intervention checks verify the live learner is unchanged. Sequential and parallel repeats agree within $10^{-12}$ in an audited runtime. Earlier numerical drift across runtimes remains unexplained, so the accompanying reproducibility guide and repository document the execution settings and audit records.
+
+\section{Results}
+\subsection{Representation quality and early retrieval}
+The history predictor achieves test MSE $1.452\times10^{-4}$ versus $1.574\times10^{-3}$ for its no-history baseline on held-out behavior-diverse A/B data, a 90.8\% reduction. Retrieval precision@10 reaches 0.950 and centroid accuracy 0.959. The frozen DDQN trajectory reveals a difference between early and later retrieval: broadening training from random-only to behavior-diverse trajectories raises A2 precision@10 in the first 512 steps from 0.760 to 0.806, and the first-2k value from 0.919 to 0.950. Both encoders exceed 0.90 across the first 2k steps, but their early scores fall below the predeclared 0.90 threshold on this trajectory.
+
+\subsection{Historical replay under recurring dynamics}
+The early retrieval screen characterizes context-matching accuracy during adaptation. The recurrence experiment examines how the representation performs when retrieved experience is used for replay updates. In the recurrence experiment, Learned Relevance improves normalized AUC by 0.542 on average over its matched Recent control, with positive contrasts across all three seeds. Mean sustained recovery decreases from 1,000 to 400 environment transitions (60\% fewer), and each seed recovers sooner. Oracle Replay also improves early adaptation, showing the potential benefit of context-matched historical experience (Table~\ref{tab:rq2}). Across seeds 1--3, the Recent/Learned/Oracle recovery steps are 1,500/400/300, 800/300/200, and 700/500/200, respectively.
+
+\begin{table}[t]
+\centering
+\caption{Early adaptation AUC and Learned Relevance gain under recurring dynamics. Results are development evidence, $n=3$. Recovery steps are reported in the text.}
+\label{tab:rq2}
+\begin{tabular}{lrrrr}
+\toprule
+Seed & Recent & Learned & Oracle & Learned--Recent \\
+\midrule
+1 & $-0.259$ & $0.916$ & $0.908$ & $+1.175$ \\
+2 & $0.616$ & $0.928$ & $0.968$ & $+0.311$ \\
+3 & $0.737$ & $0.876$ & $0.925$ & $+0.139$ \\
+\midrule
+Mean & $0.365$ & $0.907$ & $0.934$ & $+0.542$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Conventional replay under recurrence and novelty}
+The recurrence gains raise the question of whether conventional replay can produce similar benefits through access to historical memory. Uniform and PER retain A1/B data without the GRU. Their common switch checkpoint supports a paired comparison with Recent under both recurrence and novelty.
+
+In ABA, mean paired AUC gains over Recent are $+0.634$ (Uniform) and $+0.653$ (PER). In ABD they are $-0.522$ and $-0.686$. All three seeds agree in sign within each schedule (Fig.~\ref{fig:baseline}). All three Recent branches recover in ABD, but none of the Uniform or PER branches does within 10k transitions.
+
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/paired_auc_seedwise.pdf}
+  \Description{Two panels, ABA and ABD, each showing three seed-specific connected dots comparing Uniform and PER AUC gains against Recent. All ABA gains are positive; all ABD gains are negative.}
+  \caption{Within-run normalized AUC(0--2k) contrasts against Recent for all three development seeds, shown separately for ABA and ABD. Each connected pair is one seed (labels 1--3); the dashed line indicates no difference. No inferential interval is implied.}
+  \label{fig:baseline}
+\end{figure}
+
+The ABD endpoints reveal a behavioral failure beyond the AUC decrease. The final mean greedy No-op fractions are 0.476 (Recent), 0.955 (Uniform), and 0.959 (PER), with mean raw-return advantages over a No-op Policy of $+245$, $-5522$, and $-7650$, respectively. PER samples about 34\% current-D transitions, versus 10.7\% for Uniform, yet its mean return advantage over No-op is lower than that of either comparator. In this comparison, a larger share of current samples does not guarantee stronger control. The samplers also alter the state--action update distribution, and PER applies importance weights.
+
+\subsection{Predictive compatibility for replay gating}
+The contrasting outcomes under recurrence and novelty motivate testing support criteria for historical replay. In a seed-1 development experiment, Learned Relevance reduces ABD early AUC from 0.437 (Recent) to $-0.603$ and delays sustained recovery from 1,500 to 8,000 transitions. Nevertheless, mean top-50 cosine similarity remains high (0.897 in D versus 0.951 in A on no-learning probes). The global density diagnostic yields A/D support rates of 0.049/0.205 and AUROC 0.660, missing its development screen. Prediction-error compatibility assesses the fit of retrieved dynamics representations to observed transitions. Two retrieved-prediction-error summaries discriminate the development probes well, leading to selection of retrieved-mean MSE for the fixed held-out gate.
+
+In seed-1 development probes, retrieved-mean prediction MSE separates recurrence A from novelty D with AUROC about 0.995. Online gating produces a different outcome. In ABD, Support-aware Replay obtains early AUC 0.066 versus Recent's 0.374 for seed 2, and 0.720 versus 0.368 for seed 3. D acceptance reaches 0.412 and 0.872, above the planned upper limit of 0.30 in both seeds. Under recurrence, acceptance reaches 0.985 and 0.993 and the performance comparisons are favorable (Table~\ref{tab:gate}). The joint predeclared confirmation criteria are therefore unmet. The Self-prediction Gate also accepts D at rates of 0.387 and 0.859, exceeding the same target upper limit.
+
+\begin{table}[t]
+\centering
+\caption{Held-out support-gate comparison: early normalized AUC. Seeds 2--3 use frozen support criteria. Learned = Learned Relevance, Support = Support-aware Replay, Self = Self-prediction Gate (secondary control).}
+\label{tab:gate}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Seed & Schedule & Recent & Learned & Support & Self \\
+\midrule
+2 & ABA & 0.616 & 0.928 & 0.877 & 0.911 \\
+2 & ABD & 0.374 & $-0.204$ & 0.066 & $-0.220$ \\
+3 & ABA & 0.737 & 0.876 & 0.867 & 0.889 \\
+3 & ABD & 0.368 & 0.614 & 0.720 & 0.709 \\
+\bottomrule
+\end{tabular}
+\end{table}
+The temporal variant also fails its six-cell regret screen (Eq.~\eqref{eq:regret}). Its worst regret increases from 0.165 to 0.289 and its mean regret from 0.028 to 0.042 relative to the single-step gate.
+
+\subsection{Predictive compatibility and local learning utility}
+The discrepancy between offline discrimination and online gating raises a question about the learning value of compatible experience. The matched-checkpoint intervention examines this relationship over a fixed optimization horizon, without subsequent training interactions. At each of the 24 checkpoints, we rank candidates by predictive compatibility and by their observed three-replicate mean utility.
+
+The lowest-MSE historical candidate attains the largest mean local utility at \textbf{8 of 24} checkpoints. Across the \textbf{72} within-checkpoint candidate pairs, lower MSE corresponds to higher mean utility in \textbf{35} (48.6\%). A uniform random ranking of three candidates per checkpoint provides expected counts of 8/24 top-1 and 36/72 pairwise matches. Table~\ref{tab:e2_rank} reports the schedule-specific descriptive comparisons. Figure~\ref{fig:e2} shows the return contrasts and the within-checkpoint ranks.
+
+\begin{table}[t]
+\centering
+\caption{Descriptive comparison of proxy rankings against local replay utility. Top-1 is the number of checkpoints where a proxy selects the largest mean utility. Pairwise agreement measures consistent ordering, and negative indicates selected mean utility below current-only. Gradient rankings are post-hoc.}
+\label{tab:e2_rank}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Proxy & Schedule & Top-1 & Pairwise & Negative \\
+\midrule
+MSE $\downarrow$ & ABA & 6/12 & 21/36 & 8/12 \\
+ & ABD & 2/12 & 14/36 & 8/12 \\
+ & Overall & 8/24 & 35/72 & 16/24 \\
+\midrule
+Gradient $\uparrow$ & ABA & 3/12 & 16/36 & 7/12 \\
+ & ABD & 5/12 & 19/36 & 9/12 \\
+ & Overall & 8/24 & 35/72 & 16/24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.80\textwidth]{figures/e2_relationship.pdf}
+\Description{Two top scatter plots show predictive MSE against local return utility for recurrence and novelty, with mixed positive and negative outcomes at similar MSE. The bottom rank contingency charts show that MSE ranks and utility ranks frequently disagree, especially for novelty.}
+\caption{Predictive compatibility versus local replay utility. Top: observed candidate mean raw-return contrast against current-only updating, plotted against MSE (log and symmetric-log axes). Each dot is one candidate at a checkpoint. Bottom: within-checkpoint rank contingency counts. Rank 1 is lowest MSE or highest utility. Diagonals indicate agreement. Observations are nested within training trajectories.}
+\label{fig:e2}
+\end{figure*}
+
+At 16/24 checkpoints, the candidate with the smallest MSE yields a negative mean return contrast relative to current-only training (Table~\ref{tab:e2_rank}). For example, at ABA seed 1, step 500, retrieved top-50 history has lower MSE ($0.0547$) but negative mean utility (approximately $-453$ raw-return units). Uniformly chosen historical windows have higher MSE ($0.3484$) yet positive utility (approximately $+532$). These two candidates have opposite utility signs in all three paired minibatch replicates.
+
+\textbf{Separating reuse and selection failures.} The post-hoc sign analysis divides the 16 negative lowest-MSE selections into two patterns. At seven checkpoints (three ABA, four ABD), all three historical mixtures have negative mean utility. At nine checkpoints (five ABA, four ABD), a positive mean utility is available from another candidate, yet the lowest-MSE choice is negative. Across the 72 candidate means, 45 are negative, giving an expected 15 negative selections out of 24 under uniform random choice among the three candidates. The first two counts distinguish the availability of a beneficial tested mixture from the proxy's ability to select one.
+
+\textbf{Comparison with an optimization-aware proxy.} To examine whether the mismatch extends beyond dynamics-based prediction, we rank the same three candidates by decreasing gradient cosine at the frozen checkpoint (Eq.~\eqref{eq:grad}), an exploratory diagnostic inspired by MER \cite{riemer2019mer}. Gradient cosine attains 8/24 top-1 matches, 35/72 pairwise agreements, and 16/24 negative selections (Table~\ref{tab:e2_rank}). Of these negative selections, seven occur where every tested mixture has negative utility and nine where a positive alternative is missed. The missed-positive cases differ between proxies, which make different top choices at 19/24 checkpoints. Gradient alignment records fewer top-1 matches than MSE in ABA but more in ABD. At ABD seed 3, step 500, for instance, the top-50 candidate has gradient cosine $-0.324$ and mean utility $+1,909$. The least-relevant candidate has a higher cosine ($-0.207$) but a mean utility of $-1,453$. Their utility signs differ in all three paired replicates.
+
+Replicate utilities vary in sign in 35/72 candidate cells. As an exploratory sensitivity analysis, we apply a $\pm5$ raw-return-unit deadband. The MSE and gradient-alignment rankings then produce 14/24 and 15/24 selections below $-5$, respectively, with alternatives above $+5$ in eight and nine cases. The mismatch thus extends beyond contrasts close to zero at this descriptive threshold, chosen for sensitivity analysis rather than practical significance.
+
+\subsection{Supplementary architectural diagnostic}
+History representations can also be supplied directly to the value learner. In a separate architecture comparison, state-only DDQN yields ABA AUC gains of 0.086, 0.181, and 0.643 for Learned Relevance over its matched Recent control across seeds. Under history conditioning, they are $-0.021$, $-0.041$, and $-0.166$. At the end of B, the state-only control exceeds the No-op Policy by 217.6, 288.1, and 229.4 raw-return units. History conditioning instead yields nearly all-No-op behavior (99.7--100\% of greedy actions). Zeroing the latent while holding input dimensions fixed lowers those No-op fractions to 19.8--59.6\%. The corresponding raw-return advantage over the matched No-op Policy rises from 0, 0, and 11.1 to 217.7, 291.1, and 229.6 across the three seeds. The recovery of active control under the fixed-dimension ablation implicates the nonzero latent input within this architecture.
+
+\section{Discussion and Limitations}
+\textbf{Predictive fit versus learning utility.} The offline-to-online discrepancy draws attention to the data on which compatibility is assessed. During adaptation, the policy determines the state-action distribution and the information available for inferring dynamics. Active commands reveal the rotation signal, whereas No-op suppresses it. Another possible explanation concerns the gate's timing: it scores the set retrieved from the preceding history before an updated history determines the replay pool. Both mechanisms offer testable explanations for the gating outcome. The matched-checkpoint results reveal a distinct mismatch under fixed training data, where predicting a transition accurately and improving the policy through a Bellman update are different objectives.
+
+While predictive compatibility characterizes observed dynamics, gradient alignment relates historical experience to the learner's local optimization objective \cite{riemer2019mer}. With fixed TD targets, a positive gradient inner product can reduce current TD loss under a sufficiently small historical gradient step. Realized policy return after 16 Adam updates involves a different process: gradient clipping, successive changes in parameters, and changes in greedy action ordering. Their disagreements with observed utility rankings point to the value of evaluating each diagnostic against realized return effects. Testing their joint predictive value is a natural next question.
+
+\textbf{Reuse versus selection.} The sign patterns in the local utility experiment have different implications for replay decisions. When every tested mixture has negative utility, ranking historical candidates cannot yield a positive choice. When a proxy selects a negative-utility candidate despite an available positive alternative, choosing current-only updating avoids that observed negative contrast but forgoes the potential benefit of the alternative. For the finite candidate set $\mathcal H_t$, a retrospective utility reference is $\max(0,\max_{H\in\mathcal H_t}\bar U_t(H))$, where zero denotes current-only updating. This outcome-based reference motivates prospective learner-aware selection with an abstention option. It separates the decision to reuse historical data from the choice of candidate.
+
+\textbf{Evidence boundaries.} The 24 checkpoints are nested within six trajectories from three development seeds. Candidate arms share controls, and each utility mean is estimated from three minibatch replicates. The resulting ranking counts describe observed contrasts rather than population rankings. Random-ranking expectations serve as descriptive references rather than tests of equivalence. The gradient comparison, sign decomposition, and deadband analysis are exploratory. Sampled gradient directions introduce additional measurement variation. The online gate confirmation comprises two held-out seed comparisons. Confirmation on the reserved post-switch seeds, under a frozen protocol with more gradient and return replicates, would address the stability of these observations.
+
+The experiments use one synthetic actuator-dynamics family, a primary DDQN learner, and a frozen encoder. The local intervention fixes the historical mixture at 80/20 and the update budget at 16. The destination context varies together with novelty, and task difficulty may differ across contexts. Novelty describes prior exposure to a context, not the compatibility of every transition collected in it. Across learner checkpoints, historical pools and observed evidence also change, so a learner-state effect requires an independent manipulation. The recurrence, conventional replay, and supplementary architecture comparisons estimate method contrasts within their respective matched forks. The PER contrast includes the joint sampling and importance-weighting intervention. The architectural ablation implicates the latent input, with representation content, scale, and optimization as possible explanations. Counterbalanced schedules, additional dynamics families, and variations in replay fractions and update budgets would test the scope of these patterns. Independent cross-task validation and direct common-fork comparisons with modern adaptive replay algorithms remain future work.
+
+\section{Conclusion}
+The experiments connect historical retrieval to adaptation performance and candidate-level replay utility. Learned Relevance accelerates recurrence recovery, and conventional replay produces contrasting outcomes under recurring and novel dynamics. Strong offline compatibility discrimination coexists with unsuccessful online gate confirmation, underscoring the distinction between identifying dynamics and making effective reuse decisions. The local interventions show why predictive fit and sampled gradient alignment warrant evaluation against realized return effects: both can select a negative-utility mixture when a positive alternative is available. Historical replay design should therefore distinguish recognizing relevant dynamics from assessing whether reuse benefits the learner and which experience to select.
+
+\section{Implementation and Reproducibility}
+The project uses Python, PyTorch, Gymnasium, NumPy, Pandas, scikit-learn, Matplotlib, and CPU-based Google Colab experiments. The public \href{https://github.com/lianbingqi/relevance-support-replay}{project repository} contains experiment scripts, configurations, saved outputs, regression tests, source-commit metadata, and reproducibility audits. The qualitative simulator video illustrates the task. The accompanying artifact supplies commands for manuscript compilation and descriptive proxy analysis from archived snapshots. Full-training reproduction follows the recorded configurations and runtime, with independent end-to-end verification still pending.
+
+\section{Author Contributions}
+\textit{Pending author confirmation before submission.} Bingqi Lian: research framing, RL experiment design and implementation, and quantitative analysis. Linfeng Cheng and Yiwei Jin: specific implementation and presentation contributions require confirmation before the final submission. The member responsible for the case-study video and renderer must be identified explicitly.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}

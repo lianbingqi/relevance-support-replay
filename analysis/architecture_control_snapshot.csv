@@ -1,0 +1,4 @@
+seed,state_only_ABA_relevance_minus_recent_AUC,history_conditioned_ABA_relevance_minus_recent_AUC,state_only_post_B_advantage_vs_noop,full_latent_post_B_advantage_vs_noop,zero_latent_post_B_advantage_vs_noop,full_latent_post_B_noop_fraction,zero_latent_post_B_noop_fraction
+1,0.08597933687570569,-0.021494371041053673,217.58337340973011,0.0,217.67781369688268,1.0,0.596
+2,0.1805098975617494,-0.040670947390784806,288.0811054878912,0.0,291.0665946576386,1.0,0.198
+3,0.6434089091177541,-0.16578899146650306,229.39632315586013,11.09221769906327,229.59767406828195,0.997,0.409

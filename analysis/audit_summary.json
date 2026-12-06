@@ -1,0 +1,26 @@
+{
+  "checkpoints": 24,
+  "candidate_sets": 72,
+  "min_mse_is_best_utility": 8,
+  "min_mse_has_negative_utility": 16,
+  "pairwise_rank_agree": 35,
+  "pairwise_rank_disagree": 37,
+  "pairwise_rank_agreement": 0.4861111111111111,
+  "utility_sign_switches_across_three_replicates": 35,
+  "by_schedule": {
+    "ABA": {
+      "checkpoint_n": 12,
+      "top1_matches": 6,
+      "top1_negative_utility": 8,
+      "pairwise_concordant": 21,
+      "pairwise_comparisons": 36
+    },
+    "ABD": {
+      "checkpoint_n": 12,
+      "top1_matches": 2,
+      "top1_negative_utility": 8,
+      "pairwise_concordant": 14,
+      "pairwise_comparisons": 36
+    }
+  }
+}
