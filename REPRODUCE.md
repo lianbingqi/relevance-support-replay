@@ -7,7 +7,7 @@ This repository provides the RL implementations, experiment configurations, arch
 From a clean checkout, in an isolated Python environment:
 
 ```sh
-git clone https://github.com/lianbingqi/relevance-support-replay.git
+git -c core.autocrlf=false clone https://github.com/lianbingqi/relevance-support-replay.git
 cd relevance-support-replay
 python -m pip install -r requirements.txt
 python -m pytest -q

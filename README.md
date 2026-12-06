@@ -23,7 +23,7 @@ The contribution is an empirical diagnostic study of these quantities, rather th
 Use a clean checkout and an isolated Python environment. The original experiments and the report-analysis workflow use CPU execution.
 
 ```bash
-git clone https://github.com/lianbingqi/relevance-support-replay.git
+git -c core.autocrlf=false clone https://github.com/lianbingqi/relevance-support-replay.git
 cd relevance-support-replay
 python -m pip install -r requirements.txt
 python -m pytest -q
