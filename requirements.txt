@@ -5,5 +5,4 @@ scikit-learn
 pyyaml
 torch
 gymnasium
-carl
 pytest
