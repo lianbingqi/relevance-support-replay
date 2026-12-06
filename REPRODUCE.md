@@ -1,44 +1,50 @@
-# Reproduction guide for the V5.5 course report
+# Reproducing the course report results (V5.5)
 
-This package contains the ACM-style LaTeX source, frozen bibliography, four figures, and archived analysis snapshots. Internal experiment identifiers are retained here and in source paths for traceability. They are not part of the manuscript narrative.
+This repository provides the RL implementations, experiment configurations, archived result CSVs, and the analysis and figure-generation code for the course report. The report itself is submitted separately. Reproduction below distinguishes software verification, archived-result analysis, and full training.
 
-## 1. Verify the archived analyses and build the report
+## 1. Software verification
 
-Run from the extracted package root. A Python environment with NumPy, pandas and Matplotlib is required; the commands were tested with Python 3.13.5, NumPy 2.3.5, pandas 2.2.3 and Matplotlib 3.10.8. Use a TeX Live installation with the ACM class dependencies, pdfLaTeX, and the supplied frozen `paper/main.bbl`.
-
-```sh
-python analysis/reanalyze_proxy_comparison_v4.py
-python analysis/reanalyze_minor_revision.py
-python analysis/reanalyze_and_plot.py
-python paper/make_figures.py
-python paper/make_architecture.py
-cd paper
-for pass in 1 2 3 4; do
-  pdflatex -interaction=nonstopmode -halt-on-error main.tex || exit 1
-done
-```
-
-`reanalyze_proxy_comparison_v4.py` checks all 24 checkpoints, 72 candidates, and the ranking, negative-selection and replicate-sign counts. `reanalyze_and_plot.py` regenerates the empirical figures from the archived rounded snapshots and asserts the reported rank/sign counts. It also writes derived CSVs and `audit_summary.json`. Figure-generation commands can overwrite generated figures, so use a fresh extracted copy if you want to preserve the distributed PDFs exactly. The scenario and architecture diagrams are schematics, not additional experimental results. The included frozen bibliography is sufficient without BibTeX. Four passes were tested for V5.1; repeat pdfLaTeX if rerun warnings remain or pagination changes. With a complete TeX installation, `latexmk -pdf -bibtex- -interaction=nonstopmode -halt-on-error main.tex` is an alternative using the frozen bibliography, verified for V5.3. See `paper/README.md` for bibliography regeneration.
-
-Expected aggregate checks for each of the predictive-MSE and gradient-cosine rankings: top-1 = 8/24; pairwise agreement = 35/72; negative selections = 16/24; all-three-negative = 7/24; negative despite a positive alternative = 9/24. The proxies differ in top choice at 19/24 checkpoints. The three minibatch replicates have mixed signs in 35/72 candidate cells. See `analysis/README.md` for source blob identifiers and full-precision alternatives.
-
-`reanalyze_minor_revision.py` verifies the post-hoc $\pm5$ raw-return-unit deadband counts and the two examples' replicate sign consistency using the archived mean/min/max and gradient snapshots. Expected negative selections below -5: 14/24 (MSE), 15/24 (gradient); missed alternatives above +5: 8/24 and 9/24, respectively. The deadband is descriptive, not a validated practical significance threshold.
-
-## 2. Verify against full-precision source results (optional)
-
-The public source repository is https://github.com/lianbingqi/relevance-support-replay. The analysis provenance document records the archival commit and blob identifiers for the principal CSVs. The following commands use a separate checkout, not the manuscript directory:
+From a clean checkout, in an isolated Python environment:
 
 ```sh
-git clone https://github.com/lianbingqi/relevance-support-replay
-RSR_REPO="$(pwd)/relevance-support-replay" python analysis/reanalyze_proxy_comparison_v4.py
-RSR_REPO="$(pwd)/relevance-support-replay" python analysis/reanalyze_and_plot.py
+git clone https://github.com/lianbingqi/relevance-support-replay.git
+cd relevance-support-replay
+python -m pip install -r requirements.txt
+python -m pytest -q
 ```
 
-For archival comparison, use the recorded commit and blob identifiers in `analysis/README.md`, rather than assuming that a future repository HEAD is identical. These optional clone commands were not executed in the manuscript build environment. The distributed snapshot analyses were executed and passed their assertions.
+The suite includes an end-to-end CPU smoke test that collects transitions and performs a few DDQN updates. It is not a performance or full-training reproduction test. The requirements list is not a lock file. Original run-specific environment manifests remain in the archived results.
 
-## 3. Full RL-training reproduction (not rerun in this revision)
+## 2. Reproduce report tables, figures, and statistical checks
 
-The original code and configurations are in the source repository, rather than duplicated in this LaTeX package. Use its `requirements.txt`, experiment-specific resolved configurations, manifests and archived source commits. Use a separate worktree or fresh clone: some runners write result folders or refuse to overwrite existing outputs. The following is a source-entry-point map, not a tested end-to-end command sequence. Check the runner arguments and dependency order against the matching archived commit before training.
+From the repository root:
+
+```sh
+python analysis/reproduce_all.py
+```
+
+Or choose a new output directory outside the checkout:
+
+```sh
+python analysis/reproduce_all.py --output-dir ../rsr-reproduced
+```
+
+No GPU, training, external dataset, or LaTeX installation is needed for this stage. The runner checks eight archived input Git blob identifiers, verifies the 216 paired utility contrasts against their 72 candidate summaries, checks the full-precision deadband counts, executes the five existing analysis/figure scripts in an isolated temporary copy, and regenerates all four report tables. A failed check stops execution. The explicit output path must not already exist. The default is a timestamped sibling directory. Archived data and committed figures are not overwritten.
+
+Outputs:
+
+- `tables/`: four CSV tables (stationary checks, recurrence AUC, held-out support gate, and proxy ranking counts). Tables 1–3 retain full precision; the script checks the values at the manuscript's displayed precision.
+- `figures/`: four regenerated PDF figures (scenario, research architecture, paired AUC, E2 relationship).
+- `analysis/`: generated ranking tables, sensitivity summaries, audit JSON and PNG figures.
+- `reproduction_summary.json`: checked input hashes, source commit, runtime versions, quantitative checks and generated-file hashes.
+
+The canonical full-precision repository CSVs are used by the proxy ranking and empirical plotting scripts. The legacy deadband script uses the frozen snapshots, with independent verification of the counts against the full-precision candidate summaries by the runner. See [analysis provenance](analysis/README.md) for archived source identifiers and diagnostic definitions. PDF byte identity across Matplotlib versions is not required or asserted. The two schematics visualize the design rather than new results.
+
+Expected E2 counts: 24 checkpoints, 72 candidates, 216 paired contrasts. Each proxy yields top-1 = 8/24, pairwise agreement = 35/72, negative selections = 16/24, all-three-negative = 7/24, and negative despite a positive alternative = 9/24. The top choices differ in 19/24 checkpoints, and 35/72 candidate cells have mixed replicate signs. At the descriptive ±5 raw-return deadband, negative selections below -5 are 14/24 (MSE) and 15/24 (gradient); missed alternatives above +5 are 8/24 and 9/24. These are descriptive, dependent development observations, not independent trials or a prospective selector evaluation.
+
+## 3. Full RL training reproduction (not rerun by the report analysis pipeline)
+
+Use the original runner scripts, resolved configurations, experiment logs, runtime manifests, and archived code commits. Run in a separate clone or worktree: some runners write or replace result directories. The following is an entry-point map, not a verified one-command training sequence. Consult each runner's arguments, prior experiment dependencies and matching archived commit before launching training.
 
 | Report component | Original entry point under `scripts/` |
 |---|---|
@@ -50,14 +56,4 @@ The original code and configurations are in the source repository, rather than d
 | Local utility | `run_e2_matched_checkpoint_utility_development_v2.py` |
 | Architectural diagnostic | `run_e1_history_conditioning_development_v2.py`, `run_e1b_policy_behavior_audit_v2.py`, `run_e1d_onpolicy_q_representation_ablation_v2.py` |
 
-The original repository README documents the frozen binary regeneration command (`scripts/run_frozen_trajectory_control_v2.py --mode freeze`). The recorded experiments use CPU execution and contain within-runtime checks. Cross-runtime numerical drift is documented in the manuscript. Full training and regression tests were not independently rerun in this revision; identical results on a different machine are not guaranteed. Do not delete original archived output to force a rerun. Reserved post-switch confirmation seeds were not used by this revision.
-
-## 4. Remaining submission checks
-
-Confirm each author’s actual contributions (including video/renderer), note that the V5.5 PDF has ten pages including references (body ends on page 9), and test the full training sequence in the original environment if the rubric requires independent one-command training reproduction. The manuscript deliberately does not claim these tasks are complete.
-
-V5.4 updates academic prose only. The frozen bibliography was used to rebuild the manuscript with `latexmk -pdf -bibtex- -interaction=nonstopmode -halt-on-error main.tex`. Full training was not rerun. See `V5_4_LANGUAGE_AUDIT.md` and `V5_4_TEXT_DIFF.patch` for the revision history.
-
-## V5.5 scientific coherence update
-
-The source-grounded descriptions of the no-history predictor and stationary checks are documented in `V5_5_SCIENTIFIC_COHERENCE.md`. Auxiliary intervention TD-loss values are recorded in `results/synthetic_v2/e2_matched_checkpoint_utility_development/fork_outcomes_all_development.csv` in the project repository (`td_heldout_before`, `td_heldout_after`, `td_heldout_change`). They are archived diagnostics, not additional utility-ranking results. The architecture controls are a separate matched comparison, as documented in `analysis/README.md`. No new training or changes to the empirical figures, snapshots, scripts, or bibliography were made.
+The frozen trajectory binary must be generated before the corresponding comparison (`python scripts/run_frozen_trajectory_control_v2.py --mode freeze`, then the comparison mode; consult the runner for prerequisites). Original experiments used CPU execution and include within-runtime checks. Cross-runtime numerical drift is documented in the archived results and report. Full end-to-end training has not been independently rerun as part of the report analysis pipeline. Identical numerical trajectories on a different machine are not guaranteed. Do not overwrite original archived outputs or use reserved post-switch confirmation seeds merely to reproduce the report.
