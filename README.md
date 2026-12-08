@@ -160,8 +160,10 @@ The experiments use a single synthetic dynamics family, three development seeds 
 
 ## Author contributions
 
-**Bingqi Lian:** Led the conceptualization, research methodology, experimental design, and implementation of the reinforcement learning framework. Conducted the quantitative experiments, statistical analyses, diagnostic investigations, and reproducibility validation. Led manuscript preparation and overall project coordination.
+**Bingqi Lian:** Led the conceptualization, research methodology, experimental design, and implementation of the reinforcement learning framework. Conducted the quantitative experiments, statistical analyses, diagnostic investigations, and reproducibility validation.
 
 **Linfeng Cheng:** Assisted in the selection of research methods, experimental design, and statistical analysis approaches. Developed the simulation demonstration and behavioral visualizations to illustrate agent responses under changing dynamics. Contributed to the qualitative interpretation of policy behavior and the presentation of the system architecture, evaluation protocol, and recurrence adaptation results.
 
 **Yiwei Jin:** Contributed to literature search, research background synthesis, and scientific communication. Prepared the presentation slides and supporting transcript, and contributed to repository documentation, README preparation, and documentation validation.
+
+All three contributors contributed to manuscript writing and final reviewing.
